@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bramblebrook Beds — Gardening Almanac</title>
+<style>
+:root{--bg:#ede4d3;--panel:#faf5ea;--ink:#2b2319;--muted:#6c5d4c;--line:#d5c6ad;--wood:#6e472b;--leaf:#4d7c3f;--gold:#c9892b;--water:#3b82a6;--berry:#c85442}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Segoe UI",serif;background:radial-gradient(circle at top,#f6efe0,#e4d7be);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;background:linear-gradient(180deg,#3d5c35,#2f4729);color:#f7f2e7;border-bottom:3px solid #24381f}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font-size:20px;letter-spacing:.4px}
+.brand span{font-size:12px;opacity:.82;font-family:system-ui,sans-serif}
+.stats{display:flex;flex-wrap:wrap;gap:8px;font-family:system-ui,sans-serif;font-size:12px}
+.pill{background:rgba(255,250,238,.14);border:1px solid rgba(255,250,238,.25);padding:4px 10px;border-radius:999px;display:flex;align-items:center;gap:5px}
+.pill b{color:#ffe08a}
+main{flex:1;display:grid;grid-template-columns:minmax(560px,1.55fr) minmax(320px,1fr);gap:14px;padding:14px 18px;max-width:1360px;width:100%;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px rgba(56,40,20,.08);padding:12px}
+.card h2{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.7px;color:var(--wood);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:5px;font-family:system-ui,sans-serif}
+.stage{display:flex;flex-direction:column;gap:10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-family:system-ui,sans-serif}
+button{font-family:system-ui,sans-serif;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fffaf0;color:var(--ink);padding:6px 10px;font-size:12px;font-weight:600;transition:.12s}
+button:hover{background:#f2e7d0;border-color:#b79f79}
+button.active{background:var(--leaf);color:#fff;border-color:#35592b}
+button.primary{background:var(--gold);color:#fff;border-color:#9b651a}
+button.primary:hover{background:#b47620}
+button.water{background:var(--water);color:#fff;border-color:#2b6380}
+.spacer{flex:1}
+.canvas-wrap{position:relative;border-radius:10px;overflow:hidden;border:2px solid #8c6a48;background:#7ca357}
+canvas{display:block;width:100%;height:auto;cursor:none}
+.hint{font-family:system-ui,sans-serif;font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.side{display:flex;flex-direction:column;gap:12px}
+.cal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;font-family:system-ui,sans-serif}
+.cal-day{border:1px solid var(--line);border-radius:7px;padding:5px 6px;background:#fffcf5;font-size:11px;display:flex;flex-direction:column;gap:2px}
+.cal-day.past{opacity:.52;background:#efe6d4}
+.cal-day.now{border:2px solid var(--gold);background:#fff4d4;box-shadow:0 0 0 2px rgba(201,137,43,.18)}
+.cal-top{display:flex;justify-content:space-between;font-weight:700}
+.cal-tag{font-size:10px;color:var(--muted)}
+.inv-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.list{display:flex;flex-direction:column;gap:5px;font-family:system-ui,sans-serif;font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:#fffdf8}
+.row.sel{border-color:var(--leaf);background:#ebf5e4}
+.row-left{display:flex;align-items:center;gap:6px;min-width:0}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.2)}
+.sub{font-size:10px;color:var(--muted);display:block}
+.mini{padding:3px 6px;font-size:11px}
+.log{max-height:92px;overflow:auto;font-family:system-ui,sans-serif;font-size:11.5px;display:flex;flex-direction:column;gap:3px;color:var(--muted)}
+.log div{padding:2px 0;border-bottom:1px dashed #e6dac5}
+.gauge{display:inline-flex;align-items:center;gap:6px}
+.bar{width:68px;height:8px;background:#d9ccb3;border-radius:99px;overflow:hidden;border:1px solid #b5a282}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82a6,#69b8dc)}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Bramblebrook Beds</h1>
+    <span>Seasonal Terrace Almanac</span>
+  </div>
+  <div class="stats">
+    <div class="pill">Season: <b id="stSeason">Spring Y1</b></div>
+    <div class="pill">Day: <b id="stDay">4 / 12</b></div>
+    <div class="pill">Weather: <b id="stWeather">Sunny</b></div>
+    <div class="pill">Can: <span class="gauge"><span class="bar"><i id="stWaterBar" style="width:80%"></i></span><b id="stWater">8/10</b></span></div>
+    <div class="pill">Coins: <b id="stCoins">42</b></div>
+    <div class="pill">Harvested: <b id="stYield">3</b></div>
+  </div>
+</header>
+<main>
+  <section class="stage">
+    <div class="card">
+      <div class="toolbar">
+        <button id="tWater" class="active" data-tool="water">1 Watering Can</button>
+        <button id="tPlant" data-tool="plant">2 Plant Seed</button>
+        <button id="tHarvest" data-tool="harvest">3 Harvest</button>
+        <button id="tClear" data-tool="clear">4 Trowel</button>
+        <button id="btnRefill" class="water">R Refill Barrel</button>
+        <span class="spacer"></span>
+        <button id="btnMute" title="Toggle Sound">SFX: On</button>
+        <button id="btnNext" class="primary">Next Day (Space)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span>Raised Terrace Beds</span><span id="plotInfo">Plot B2 · Sunberry (Sprout, Dry)</span></h2>
+      <div class="canvas-wrap"><canvas id="garden" width="680" height="440"></canvas></div>
+      <div class="hint">
+        <span><b>Click</b> use tool · <b>Right-click</b> quick harvest/water · <b>WASD/Arrows + E</b> keyboard play · <b>1-4</b> tools</span>
+        <span id="bedSummary">Moisture: 58% · Ripe: 4</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span>Field Journal</span><span id="seasonBonus">Spring Bonus: Ruby Turnip & Starpea grow faster</span></h2>
+      <div class="log" id="logBox"></div>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="card">
+      <h2><span>Season Calendar</span><span id="calTitle">Spring · Year 1</span></h2>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="card">
+      <h2><span>Seed Satchel & Harvest Crate</span><button id="btnSell" class="primary mini">Sell All (0g)</button></h2>
+      <div class="inv-cols">
+        <div>
+          <div style="font:700 11px system-ui,sans-serif;color:var(--muted);margin-bottom:5px">SEEDS (CLICK TO SELECT)</div>
+          <div class="list" id="seedList"></div>
+        </div>
+        <div>
+          <div style="font:700 11px system-ui,sans-serif;color:var(--muted);margin-bottom:5px">HARVEST CRATE</div>
+          <div class="list" id="harvestList"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+<script>
+const CROPS={
+  turnip:{id:"turnip",name:"Ruby Turnip",days:3,cost:4,sell:11,best:"Spring",c:"#d84764",c2:"#f6b8c4",leaf:"#4a9642"},
+  pea:{id:"pea",name:"Starpea",days:4,cost:6,sell:16,best:"Spring",c:"#7fd463",c2:"#d6f5a3",leaf:"#3b7f3e"},
+  berry:{id:"berry",name:"Sunberry",days:4,cost:8,sell:22,best:"Summer",c:"#f2a732",c2:"#ffe189",leaf:"#4f8e38"},
+  squash:{id:"squash",name:"Amber Squash",days:5,cost:10,sell:29,best:"Autumn",c:"#df752c",c2:"#f8b76b",leaf:"#5a8431"},
+  leek:{id:"leek",name:"Moonleek",days:3,cost:5,sell:14,best:"Winter",c:"#8dd3cc",c2:"#e6faf7",leaf:"#3f7b6d"}
+};
+const CROP_KEYS=Object.keys(CROPS);
+const SEASONS=["Spring","Summer","Autumn","Winter"];
+const WEATHERS={
+  Spring:["Sunny","Dew","Rain","Sunny","Breeze","Sunny","Rain","Dew","Sunny","Rain","Breeze","Sunny"],
+  Summer:["Sunny","Sunny","Breeze","Rain","Sunny","Sunny","Dew","Sunny","Rain","Breeze","Sunny","Sunny"],
+  Autumn:["Breeze","Dew","Rain","Sunny","Breeze","Rain","Sunny","Dew","Breeze","Rain","Sunny","Breeze"],
+  Winter:["Dew","Breeze","Sunny","Rain","Dew","Sunny","Breeze","Rain","Dew","Sunny","Breeze","Dew"]
+};
+const EVENTS={6:"Market",12:"Festival"};
+const COLS=4,ROWS=3,BED_X=52,BED_Y=44,CELL_W=144,CELL_H=118;
+
+const state={
+  year:1,seasonIdx:0,day:4,coins:42,water:8,maxWater:10,tool:"water",selectedSeed:"turnip",
+  totalHarvested:3,sfx:true,cursor:{c:1,r:1},mouse:{x:288,y:215},pourAnim:0,
+  seeds:{turnip:4,pea:3,berry:2,squash:2,leek:3},
+  harvest:{turnip:2,pea:0,berry:1,squash:0,leek:0},
+  particles:[],floats:[],
+  logs:["Day 4: Clear Spring dawn. Four beds are ripe and ready for harvest!","Tip: Use the copper watering can on dry ochre beds before advancing the day."],
+  plots:[
+    {crop:"turnip",age:3,wet:true},{crop:"turnip",age:2,wet:true},{crop:"pea",age:1,wet:false},{crop:"berry",age:4,wet:true},
+    {crop:"squash",age:3,wet:true},{crop:"berry",age:1,wet:false},{crop:"leek",age:3,wet:true},{crop:"turnip",age:0,wet:true},
+    {crop:"pea",age:4,wet:true},{crop:"squash",age:1,wet:false},{crop:null,age:0,wet:false},{crop:"leek",age:2,wet:false}
+  ]
+};
+
+let audioCtx=null;
+function beep(freq,dur,type="sine",gain=.06){
+  if(!state.sfx)return;
+  try{
+    audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.value=gain;
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(_){}
+}
+const seasonName=()=>SEASONS[state.seasonIdx];
+const todayWeather=()=>WEATHERS[seasonName()][state.day-1];
+const plotAt=(c,r)=>state.plots[r*COLS+c];
+function stageOf(p){
+  if(!p.crop)return -1;
+  const d=CROPS[p.crop].days;
+  if(p.age>=d)return 3;
+  if(p.age>=Math.ceil(d*0.6))return 2;
+  if(p.age>=1)return 1;
+  return 0;
+}
+function log(msg){state.logs.unshift(`Day ${state.day} (${seasonName()}): ${msg}`);if(state.logs.length>18)state.logs.pop();}
+function addFloat(c,r,text,color){state.floats.push({x:BED_X+c*CELL_W+CELL_W/2,y:BED_Y+r*CELL_H+42,text,color,life:1});}
+function splash(x,y,col,n=10){for(let i=0;i<n;i++)state.particles.push({x,y,vx:(Math.random()-.5)*2.4,vy:-Math.random()*2.5-.4,life:1,col});}
+
+function actOn(c,r,overrideTool){
+  const p=plotAt(c,r),tool=overrideTool||state.tool;
+  const cx=BED_X+c*CELL_W+CELL_W/2,cy=BED_Y+r*CELL_H+CELL_H/2;
+  if(tool==="water"){
+    if(state.water<=0){log("Watering can is empty! Press R or click Refill Barrel.");beep(190,.14,"sawtooth",.05);return;}
+    state.water--;p.wet=true;state.pourAnim=1;
+    splash(cx,cy,"#5eb6e0",14);addFloat(c,r,"Watered!","#3b82a6");beep(440,.1,"triangle",.06);
+  }else if(tool==="plant"){
+    const key=state.selectedSeed;
+    if(p.crop){log("Bed already occupied. Harvest or clear it first.");beep(210,.1,"sawtooth",.04);return;}
+    if((state.seeds[key]||0)<=0){log(`No ${CROPS[key].name} seeds left. Buy more in the satchel.`);return;}
+    state.seeds[key]--;p.crop=key;p.age=0;
+    splash(cx,cy,"#8c6239",9);addFloat(c,r,`Planted ${CROPS[key].name}`,"#4d7c3f");beep(330,.09,"sine",.06);
+  }else if(tool==="harvest"){
+    if(!p.crop||stageOf(p)<3){log("Nothing ripe in that plot yet.");beep(220,.08,"sine",.04);return;}
+    const cr=CROPS[p.crop],bonus=cr.best===seasonName()?2:1;
+    state.harvest[p.crop]=(state.harvest[p.crop]||0)+bonus;state.totalHarvested+=bonus;
+    splash(cx,cy,cr.c,15);addFloat(c,r,`+${bonus} ${cr.name}`,cr.c);
+    log(`Harvested ${bonus} ${cr.name}${bonus>1?" (in-season bonus!)":""}.`);
+    p.crop=null;p.age=0;beep(620,.14,"triangle",.07);
+  }else if(tool==="clear"){
+    if(!p.crop){return;}
+    log(`Cleared ${CROPS[p.crop].name} from bed.`);p.crop=null;p.age=0;
+    splash(cx,cy,"#7c5b3e",8);beep(260,.08,"square",.04);
+  }
+  updateUI();
+}
+
+function nextDay(){
+  state.day++;
+  if(state.day>12){state.day=1;state.seasonIdx=(state.seasonIdx+1)%4;if(state.seasonIdx===0)state.year++;}
+  const w=todayWeather(),s=seasonName();let grown=0,ripe=0;
+  for(const p of state.plots){
+    if(p.crop&&p.wet){
+      const boost=CROPS[p.crop].best===s&&w==="Sunny"?2:1;
+      p.age=Math.min(CROPS[p.crop].days,p.age+boost);grown++;
+      if(stageOf(p)===3)ripe++;
+    }
+    p.wet=(w==="Rain"||w==="Dew");
+  }
+  if(w==="Rain")state.water=state.maxWater;
+  const ev=EVENTS[state.day]?` — ${EVENTS[state.day]} Day! (+20% crate prices)`:"";
+  log(`Dawn breaks (${w}). ${grown} watered beds grew; ${ripe} ripe.${ev}`);
+  beep(520,.18,"sine",.06);updateUI();
+}
+
+function sellAll(){
+  const mult=EVENTS[state.day]?1.2:1;let total=0,count=0;
+  for(const k of CROP_KEYS){const q=state.harvest[k]||0;if(q>0){total+=Math.round(q*CROPS[k].sell*mult);count+=q;state.harvest[k]=0;}}
+  if(!count)return;
+  state.coins+=total;log(`Sold ${count} harvested crops for ${total} coins.`);beep(740,.16,"triangle",.07);updateUI();
+}
+function buySeed(k){
+  const c=CROPS[k].cost;
+  if(state.coins<c){log(`Need ${c} coins to buy ${CROPS[k].name} seeds.`);return;}
+  state.coins-=c;state.seeds[k]=(state.seeds[k]||0)+1;state.selectedSeed=k;
+  log(`Bought 1 ${CROPS[k].name} seed packet.`);beep(480,.08,"sine",.05);updateUI();
+}
+function setTool(t){
+  state.tool=t;
+  document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));
+}
+
+function updateUI(){
+  const s=seasonName(),w=todayWeather();
+  document.getElementById("stSeason").textContent=`${s} Y${state.year}`;
+  document.getElementById("stDay").textContent=`${state.day} / 12`;
+  document.getElementById("stWeather").textContent=w;
+  document.getElementById("stWater").textContent=`${state.water}/${state.maxWater}`;
+  document.getElementById("stWaterBar").style.width=`${(state.water/state.maxWater)*100}%`;
+  document.getElementById("stCoins").textContent=state.coins;
+  document.getElementById("stYield").textContent=state.totalHarvested;
+  document.getElementById("calTitle").textContent=`${s} · Year ${state.year}`;
+  const favs=CROP_KEYS.filter(k=>CROPS[k].best===s).map(k=>CROPS[k].name).join(" & ");
+  document.getElementById("seasonBonus").textContent=`${s} Bonus: ${favs} yield x2`;
+
+  const p=plotAt(state.cursor.c,state.cursor.r);
+  const colL="ABCD"[state.cursor.c],stNames=["Seed","Sprout","Budding","Ripe"];
+  const desc=p.crop?`${CROPS[p.crop].name} (${stNames[stageOf(p)]}, ${p.wet?"Moist":"Dry"})`:`Empty Soil (${p.wet?"Moist":"Dry"})`;
+  document.getElementById("plotInfo").textContent=`Plot ${colL}${state.cursor.r+1} · ${desc}`;
+  const wetPct=Math.round((state.plots.filter(x=>x.wet).length/state.plots.length)*100);
+  const ripeCnt=state.plots.filter(x=>stageOf(x)===3).length;
+  document.getElementById("bedSummary").textContent=`Moisture: ${wetPct}% · Ripe: ${ripeCnt}`;
+
+  const icons={Sunny:"☀",Rain:"🌧",Breeze:"🍃",Dew:"💧"};
+  document.getElementById("calGrid").innerHTML=WEATHERS[s].map((wt,i)=>{
+    const d=i+1,cls=d<state.day?"past":d===state.day?"now":"";
+    const ev=EVENTS[d]?`★ ${EVENTS[d]}`:wt;
+    return `<div class="cal-day ${cls}"><div class="cal-top"><span>D${d}</span><span>${icons[wt]}</span></div><span class="cal-tag">${ev}</span></div>`;
+  }).join("");
+
+  document.getElementById("seedList").innerHTML=CROP_KEYS.map(k=>{
+    const cr=CROPS[k],n=state.seeds[k]||0,sel=state.selectedSeed===k?"sel":"";
+    return `<div class="row ${sel}" onclick="selectSeed('${k}')"><div class="row-left"><span class="dot" style="background:${cr.c}"></span><div><b>${cr.name}</b> ×${n}<span class="sub">${cr.days}d · ${cr.best}</span></div></div><button class="mini" onclick="event.stopPropagation();buySeed('${k}')">+${cr.cost}g</button></div>`;
+  }).join("");
+
+  const mult=EVENTS[state.day]?1.2:1;let val=0;
+  document.getElementById("harvestList").innerHTML=CROP_KEYS.map(k=>{
+    const cr=CROPS[k],n=state.harvest[k]||0,price=Math.round(cr.sell*mult);val+=n*price;
+    return `<div class="row"><div class="row-left"><span class="dot" style="background:${cr.c}"></span><div><b>${cr.name}</b><span class="sub">${price}g each</span></div></div><b>×${n}</b></div>`;
+  }).join("");
+  document.getElementById("btnSell").textContent=`Sell All (${val}g)`;
+  document.getElementById("logBox").innerHTML=state.logs.map(l=>`<div>${l}</div>`).join("");
+}
+window.selectSeed=k=>{state.selectedSeed=k;setTool("plant");updateUI();};
+window.buySeed=buySeed;
+
+const canvas=document.getElementById("garden"),ctx=canvas.getContext("2d");
+function drawCrop(p,cx,cy,t){
+  const cr=CROPS[p.crop],st=stageOf(p),sway=Math.sin(t*2.2+cx*.03)*2.2;
+  ctx.save();ctx.translate(cx,cy+14);
+  if(st===0){
+    ctx.fillStyle="#d7b57c";
+    for(let i=-1;i<=1;i++){ctx.beginPath();ctx.ellipse(i*10,4+Math.abs(i)*2,4,2.5,0.3,0,Math.PI*2);ctx.fill();}
+  }else if(st===1){
+    ctx.strokeStyle=cr.leaf;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,4);ctx.quadraticCurveTo(sway*.6,-12,sway,-18);ctx.stroke();
+    ctx.fillStyle=cr.leaf;
+    ctx.beginPath();ctx.ellipse(-8+sway,-12,8,4,-.45,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(8+sway,-14,8,4,.45,0,Math.PI*2);ctx.fill();
+  }else if(st===2){
+    ctx.fillStyle=cr.leaf;
+    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(i*9+sway*.7,-14-Math.abs(i-1)*2,9,15,i*.3,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle=cr.c2;ctx.beginPath();ctx.arc(sway,-24,7,0,Math.PI*2);ctx.fill();
+  }else{
+    ctx.fillStyle="rgba(255,235,140,.28)";ctx.beginPath();ctx.arc(0,-12,32+Math.sin(t*4)*2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=cr.leaf;
+    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(i*11+sway,-16,10,19,i*.34,0,Math.PI*2);ctx.fill();}
+    if(cr.id==="turnip"){
+      ctx.fillStyle=cr.c;ctx.beginPath();ctx.arc(0,0,16,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=cr.c2;ctx.beginPath();ctx.arc(-4,-4,5,0,Math.PI*2);ctx.fill();
+    }else if(cr.id==="squash"){
+      ctx.fillStyle=cr.c;ctx.beginPath();ctx.ellipse(-8,2,11,13,0,0,Math.PI*2);ctx.ellipse(8,2,11,13,0,0,Math.PI*2);ctx.ellipse(0,2,10,14,0,0,Math.PI*2);ctx.fill();
+    }else if(cr.id==="leek"){
+      ctx.fillStyle=cr.c2;ctx.fillRect(-10,-8,6,20);ctx.fillRect(-2,-10,6,22);ctx.fillRect(6,-8,6,20);
+      ctx.fillStyle=cr.c;ctx.fillRect(-10,-22,6,15);ctx.fillRect(-2,-26,6,17);ctx.fillRect(6,-22,6,15);
+    }else{
+      ctx.fillStyle=cr.c;
+      [[-12,-14],[0,-22],[12,-14],[-7,-4],[8,-4]].forEach(([bx,by])=>{ctx.beginPath();ctx.arc(bx+sway*.6,by,7.5,0,Math.PI*2);ctx.fill();});
+      ctx.fillStyle=cr.c2;ctx.beginPath();ctx.arc(-2+sway*.6,-24,2.5,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawHandTool(x,y,t){
+  ctx.save();ctx.translate(x,y);
+  if(state.tool==="water"){
+    const tilt=state.pourAnim>0?-0.42:-0.16;ctx.rotate(tilt);
+    ctx.strokeStyle="#a45d28";ctx.lineWidth=4;ctx.beginPath();ctx.arc(16,-6,13,-Math.PI*.7,Math.PI*.6);ctx.stroke();
+    ctx.fillStyle="#d5873e";ctx.beginPath();ctx.roundRect(-14,-16,30,26,5);ctx.fill();
+    ctx.fillStyle="#f3be78";ctx.fillRect(-9,-12,6,18);
+    ctx.fillStyle="#8a4c1d";ctx.beginPath();ctx.ellipse(1,-16,13,4,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#c77631";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-12,-2);ctx.lineTo(-34,-18);ctx.stroke();
+    ctx.fillStyle="#e5a45c";ctx.beginPath();ctx.ellipse(-36,-19,4,7,-.6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#e2b48d";ctx.beginPath();ctx.ellipse(26,-5,9,7,.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#4d7c3f";ctx.fillRect(30,-11,14,12);
+    if(state.water>0&&(state.pourAnim>0||Math.sin(t*5)>0.2)){
+      ctx.fillStyle="#6cc4ef";
+      for(let i=0;i<5;i++){
+        const d=((t*45+i*7)%24);
+        ctx.beginPath();ctx.arc(-39-d*.5,-16+d*1.1+i*2,2.4,0,Math.PI*2);ctx.fill();
+      }
+    }
+  }else if(state.tool==="plant"){
+    ctx.fillStyle="#f4e6c4";ctx.strokeStyle="#8b6b45";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-14,-18,28,34,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle=CROPS[state.selectedSeed].c;ctx.beginPath();ctx.arc(0,-2,7,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#e2b48d";ctx.beginPath();ctx.ellipse(14,8,8,6,0,0,Math.PI*2);ctx.fill();
+  }else if(state.tool==="harvest"){
+    ctx.fillStyle="#b87e42";ctx.beginPath();ctx.arc(0,4,16,0,Math.PI);ctx.fill();
+    ctx.strokeStyle="#7c4f24";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,4,14,Math.PI,0);ctx.stroke();
+    ctx.fillStyle="#e2b48d";ctx.beginPath();ctx.ellipse(15,-2,7,6,0,0,Math.PI*2);ctx.fill();
+  }else{
+    ctx.strokeStyle="#7c4f24";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(14,14);ctx.lineTo(-2,-2);ctx.stroke();
+    ctx.fillStyle="#9da9b0";ctx.beginPath();ctx.moveTo(-2,-2);ctx.lineTo(-18,-14);ctx.lineTo(-10,-2);ctx.lineTo(-2,6);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+}
+
+function render(ms){
+  const t=ms*.001;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const grass=ctx.createLinearGradient(0,0,0,canvas.height);
+  grass.addColorStop(0,"#84ad58");grass.addColorStop(1,"#658b42");
+  ctx.fillStyle=grass;ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  ctx.fillStyle="rgba(255,248,220,.14)";
+  for(let i=0;i<18;i++){ctx.beginPath();ctx.arc((i*83)%680,(i*59)%440,22+(i%3)*10,0,Math.PI*2);ctx.fill();}
+
+  ctx.fillStyle="#5d3b22";ctx.beginPath();ctx.roundRect(BED_X-14,BED_Y-14,COLS*CELL_W+28,ROWS*CELL_H+28,12);ctx.fill();
+  ctx.fillStyle="#7e5332";ctx.beginPath();ctx.roundRect(BED_X-8,BED_Y-8,COLS*CELL_W+16,ROWS*CELL_H+16,8);ctx.fill();
+
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const p=plotAt(c,r),x=BED_X+c*CELL_W+5,y=BED_Y+r*CELL_H+5,w=CELL_W-10,h=CELL_H-10;
+    ctx.fillStyle=p.wet?"#543723":"#8e6542";
+    ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();
+    ctx.strokeStyle=p.wet?"#3e2718":"#734e31";ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle="rgba(255,235,205,.12)";ctx.lineWidth=2;
+    for(let row=1;row<=3;row++){ctx.beginPath();ctx.moveTo(x+12,y+row*26);ctx.lineTo(x+w-12,y+row*26);ctx.stroke();}
+    if(p.wet){
+      ctx.fillStyle="rgba(120,200,240,.55)";
+      ctx.beginPath();ctx.arc(x+w-14,y+14,4,0,Math.PI*2);ctx.fill();
+    }
+    if(p.crop)drawCrop(p,x+w/2,y+h/2,t);
+    const st=stageOf(p);
+    if(st>=0){
+      const label=["Seed","Sprout","Bud","Ripe!"][st];
+      ctx.font="700 10px system-ui,sans-serif";ctx.textAlign="center";
+      ctx.fillStyle=st===3?"#ffe680":"rgba(255,248,232,.88)";
+      ctx.fillText(label,x+w/2,y+h-8);
+    }
+    if(c===state.cursor.c&&r===state.cursor.r){
+      ctx.strokeStyle="#ffe27a";ctx.lineWidth=3;ctx.strokeRect(x-1,y-1,w+2,h+2);
+    }
+  }
+
+  ctx.fillStyle="#4f6d82";ctx.beginPath();ctx.roundRect(10,335,34,64,8);ctx.fill();
+  ctx.fillStyle="#6cb7dd";ctx.fillRect(14,344,26,12);
+  ctx.fillStyle="#fff";ctx.font="700 9px system-ui,sans-serif";ctx.textAlign="center";ctx.fillText("RAIN",27,378);ctx.fillText("BARREL",27,390);
+
+  if(todayWeather()==="Rain"){
+    ctx.strokeStyle="rgba(195,232,255,.55)";ctx.lineWidth=1.5;
+    for(let i=0;i<36;i++){
+      const rx=((i*71+t*90)%680),ry=((i*43+t*260)%440);
+      ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-4,ry+12);ctx.stroke();
+    }
+  }
+
+  for(let i=state.particles.length-1;i>=0;i--){
+    const pt=state.particles[i];pt.x+=pt.vx;pt.y+=pt.vy;pt.vy+=.09;pt.life-=.03;
+    if(pt.life<=0){state.particles.splice(i,1);continue;}
+    ctx.globalAlpha=pt.life;ctx.fillStyle=pt.col;ctx.beginPath();ctx.arc(pt.x,pt.y,3,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  for(let i=state.floats.length-1;i>=0;i--){
+    const f=state.floats[i];f.y-=.7;f.life-=.018;
+    if(f.life<=0){state.floats.splice(i,1);continue;}
+    ctx.globalAlpha=f.life;ctx.font="700 13px system-ui,sans-serif";ctx.textAlign="center";
+    ctx.fillStyle="#241c13";ctx.fillText(f.text,f.x+1,f.y+1);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+  if(state.pourAnim>0)state.pourAnim=Math.max(0,state.pourAnim-.04);
+  drawHandTool(state.mouse.x,state.mouse.y,t);
+  requestAnimationFrame(render);
+}
+
+function posToPlot(ev){
+  const rect=canvas.getBoundingClientRect(),sx=canvas.width/rect.width,sy=canvas.height/rect.height;
+  const x=(ev.clientX-rect.left)*sx,y=(ev.clientY-rect.top)*sy;
+  state.mouse={x,y};
+  if(x>=10&&x<=44&&y>=335&&y<=399)return {barrel:true};
+  const c=Math.floor((x-BED_X)/CELL_W),r=Math.floor((y-BED_Y)/CELL_H);
+  if(c>=0&&c<COLS&&r>=0&&r<ROWS)return {c,r};
+  return null;
+}
+canvas.addEventListener("mousemove",e=>{const hit=posToPlot(e);if(hit&&hit.c!=null){state.cursor={c:hit.c,r:hit.r};updateUI();}});
+canvas.addEventListener("click",e=>{
+  const hit=posToPlot(e);if(!hit)return;
+  if(hit.barrel){state.water=state.maxWater;log("Refilled copper watering can at the rain barrel.");beep(540,.1,"triangle",.06);updateUI();return;}
+  actOn(hit.c,hit.r);
+});
+canvas.addEventListener("contextmenu",e=>{
+  e.preventDefault();const hit=posToPlot(e);if(!hit||hit.c==null)return;
+  const p=plotAt(hit.c,hit.r);actOn(hit.c,hit.r,stageOf(p)===3?"harvest":"water");
+});
+document.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
+document.getElementById("btnNext").addEventListener("click",nextDay);
+document.getElementById("btnSell").addEventListener("click",sellAll);
+document.getElementById("btnRefill").addEventListener("click",()=>{state.water=state.maxWater;log("Watering can topped up from the rain barrel.");beep(520,.1,"triangle",.06);updateUI();});
+document.getElementById("btnMute").addEventListener("click",e=>{state.sfx=!state.sfx;e.target.textContent=`SFX: ${state.sfx?"On":"Off"}`;});
+
+window.addEventListener("keydown",e=>{
+  if(e.key==="1")setTool("water");
+  else if(e.key==="2")setTool("plant");
+  else if(e.key==="3")setTool("harvest");
+  else if(e.key==="4")setTool("clear");
+  else if(e.key==="r"||e.key==="R"){state.water=state.maxWater;updateUI();}
+  else if(e.key===" "){e.preventDefault();nextDay();}
+  else if(e.key==="e"||e.key==="Enter"){actOn(state.cursor.c,state.cursor.r);}
+  else if(["ArrowLeft","a","A"].includes(e.key)){state.cursor.c=(state.cursor.c+COLS-1)%COLS;syncHand();}
+  else if(["ArrowRight","d","D"].includes(e.key)){state.cursor.c=(state.cursor.c+1)%COLS;syncHand();}
+  else if(["ArrowUp","w","W"].includes(e.key)){state.cursor.r=(state.cursor.r+ROWS-1)%ROWS;syncHand();}
+  else if(["ArrowDown","s","S"].includes(e.key)){state.cursor.r=(state.cursor.r+1)%ROWS;syncHand();}
+});
+function syncHand(){
+  state.mouse={x:BED_X+state.cursor.c*CELL_W+CELL_W*.62,y:BED_Y+state.cursor.r*CELL_H+CELL_H*.45};
+  updateUI();
+}
+updateUI();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
